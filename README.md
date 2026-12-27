@@ -1,16 +1,17 @@
 # Autonomous Home Vacuum · ROS 301E HW II
 
-The `hw2` branch adds a wheel-free Gazebo model, direct velocity control, lidar, a switchable camera and an odometry-based TF tree to [HW I](docs/HW1.md). The six original grid nodes still supply the floor service, status and cleaning actions. Keyboard commands drive the Gazebo body. The grid planner retains its own command and sensor topics.
+[Watch the Gazebo and RViz2 demo on YouTube (2:37)](https://youtu.be/qQvYQ97dDM0) · [Project report](ROS301E_HW2.pdf)
+
+The vacuum moves forward, backward and sideways and rotates in place. Gazebo simulates the robot, lidar and camera. RViz2 displays the robot model, laser scan and camera feed. The [HW I](docs/HW1.md) nodes handle the floor service, status updates and cleaning tasks.
 
 ## Environment and build
 
-Target versions are Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic (gz-sim 8), Python 3.12 and C++17. Use Jazzy releases of ros_gz, xacro, robot_state_publisher, tf2, RViz2, rosbag2, rqt_graph, rqt_plot and teleop_twist_keyboard with speed/turn parameters. The full manifests are in src. xterm supplies the keyboard node with its own terminal. The first command enters the Ubuntu container on Fedora. On Ubuntu, start with the second command.
+Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic (gz-sim 8), Python 3.12 and C++17. The simulation uses `ros_gz`, `xacro`, `robot_state_publisher`, `tf2`, `teleop_twist_keyboard`, `rviz2` and `rosbag2`. Keyboard control runs in `xterm`.
+
+Run these commands from the repository root with ROS 2 Jazzy, colcon and rosdep installed.
 
 ```bash
-distrobox enter ubuntu-24-04
-cd ~/vacuum_ws
 source /opt/ros/jazzy/setup.bash
-# On a fresh installation with rosdep initialized
 rosdep install --from-paths src --ignore-src -r -y
 colcon build --build-base build/hw2 --install-base install/hw2 --packages-up-to smart_vacuum_gazebo
 source install/hw2/setup.bash
@@ -18,7 +19,7 @@ colcon test --build-base build/hw2 --install-base install/hw2 --packages-select 
 colcon test-result --test-result-base build/hw2 --verbose
 ```
 
-Alternatively, `bash run_hw2.sh` from the hw2 workspace enters the course Distrobox if necessary, offers to install missing packages, builds, tests and starts the V3 settings below. Pass `--build-only` to stop after testing. In every additional Ubuntu terminal, run `cd ~/vacuum_ws && source install/hw2/setup.bash`.
+In each additional terminal, run `source install/hw2/setup.bash` from the repository root. Use the same `ROS_DOMAIN_ID` in all terminals.
 
 ## Live simulation
 
@@ -51,16 +52,14 @@ Focus **Vacuum-teleop** and use a US keyboard layout. Press **k** to stop betwee
 
 ## Topics and verification
 
-`python3 tools/check_live.py` listens for the clock, scan, camera, odometry, matching TF timestamps, status, floor service and cleaning action. Add `--no-camera` for a lidar-only run. The launcher script starts this check automatically. It sends no motion commands.
-
 ```bash
 ros2 run tf2_tools view_frames --ros-args -p use_sim_time:=true
 ros2 run tf2_ros tf2_echo odom laser_link --ros-args -p use_sim_time:=true
 ros2 param get /teleop_twist_keyboard speed
 ros2 param get /teleop_twist_keyboard turn
 ros2 topic echo /cmd_vel
-rqt_plot /cmd_vel/linear/x /odom/twist/twist/linear/x /cmd_vel/linear/y /odom/twist/twist/linear/y /cmd_vel/angular/z /odom/twist/twist/angular/z
-rqt_graph
+ros2 run rqt_plot rqt_plot /cmd_vel/linear/x /odom/twist/twist/linear/x /cmd_vel/linear/y /odom/twist/twist/linear/y /cmd_vel/angular/z /odom/twist/twist/angular/z
+ros2 run rqt_graph rqt_graph
 ```
 
 In rqt_graph choose **Nodes/Topics (all)**. The grid driver and SLAM transforms go to /vacuum/grid/tf. The live /tf has one writer for odom → base_footprint. In sim.launch.py, the existing map loader exposes the HW II service type. The HW I standalone launch keeps its original type.
