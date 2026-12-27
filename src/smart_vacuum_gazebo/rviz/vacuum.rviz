@@ -1,0 +1,82 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Enabled: true
+  Global Options:
+    Background Color: 40; 40; 40
+    Fixed Frame: odom
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Floor (0.5 m)
+      Enabled: true
+      Value: true
+      Reference Frame: odom
+      Offset: {X: 10, Y: -5, Z: 0}
+      Cell Size: 0.5
+      Plane Cell Count: 80
+      Color: 124; 111; 100
+      Alpha: 0.55
+    - Class: rviz_default_plugins/RobotModel
+      Name: RobotModel
+      Enabled: true
+      Value: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+        Depth: 1
+      Visual Enabled: true
+      Collision Enabled: false
+    - Class: rviz_default_plugins/LaserScan
+      Name: LaserScan
+      Enabled: true
+      Value: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Color Transformer: FlatColor
+      Color: 251; 184; 56
+      Style: Spheres
+      Size (m): 0.035
+      Decay Time: 0
+      Use Fixed Frame: true
+    - Class: rviz_default_plugins/Image
+      Name: Camera
+      Enabled: true
+      Value: true
+      Topic:
+        Value: /camera/image_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 2
+      Transport Hint: raw
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: false
+      Value: false
+      Marker Scale: 0.25
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/FocusCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Target Frame: base_footprint
+      Distance: 4.2
+      Pitch: 1.15
+      Yaw: 3.14
+      Focal Point: {X: 0.25, Y: 0, Z: 0}
+  Value: true
+Window Geometry:
+  Width: 980
+  Height: 780

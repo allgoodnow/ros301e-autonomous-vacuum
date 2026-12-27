@@ -1,97 +1,96 @@
-# Autonomous Home Vacuum
+# Autonomous Home Vacuum · ROS 301E HW II
 
-A C++17 ROS 2 Jazzy workspace for the ROS301E HW I vacuum simulation. The robot moves in a 2D grid, publishes live telemetry, maps unknown space, cleans reachable cells, and returns to its dock. Each grid cell is 0.5 m wide and has an area of 0.25 m².
+The `hw2` branch adds a wheel-free Gazebo model, direct velocity control, lidar, a switchable camera and an odometry-based TF tree to [HW I](docs/HW1.md). The six original grid nodes still supply the floor service, status and cleaning actions. Keyboard commands drive the Gazebo body. The grid planner retains its own command and sensor topics.
 
-## Build and launch
+## Environment and build
 
-Use Ubuntu 24.04 with ROS 2 Jazzy Desktop, colcon, and the dependencies declared in the two package manifests. On the course machine, run the commands inside the ubuntu-24-04 Distrobox. From the workspace root (the directory containing src), run:
+Target versions are Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic (gz-sim 8), Python 3.12 and C++17. Use Jazzy releases of ros_gz, xacro, robot_state_publisher, tf2, RViz2, rosbag2, rqt_graph, rqt_plot and teleop_twist_keyboard with speed/turn parameters. The full manifests are in src. xterm supplies the keyboard node with its own terminal. For Fedora with Distrobox, run the following in the shared home directory.
 
 ```bash
+distrobox enter ubuntu-24-04
+cd ~/vacuum_ws
 source /opt/ros/jazzy/setup.bash
-# On a fresh setup with rosdep initialized:
+# On a fresh installation with rosdep initialized
 rosdep install --from-paths src --ignore-src -r -y
-colcon build --packages-up-to autonomous_vacuum_nodes
-source install/setup.bash
-ros2 launch autonomous_vacuum_nodes vacuum.launch.xml rviz:=true
+colcon build --build-base build/hw2 --install-base install/hw2 --packages-up-to smart_vacuum_gazebo
+source install/hw2/setup.bash
+colcon test --build-base build/hw2 --install-base install/hw2 --packages-select smart_vacuum_gazebo --return-code-on-test-failure
+colcon test-result --test-result-base build/hw2 --verbose
 ```
 
-In each additional terminal, source Jazzy and the workspace again. Omit rviz:=true for a headless run. The RViz view uses the learned map. Gray cells are unknown, black cells are walls, and light cells are free. Green tiles are cleaned cells. The blue robot has a white heading arrow, the amber U marks the dock, and a blue line shows the current planned path.
+Alternatively, `bash run_hw2.sh` from the hw2 workspace enters the course Distrobox if necessary, offers to install missing packages, builds, tests and starts the V3 settings below. Pass `--build-only` to stop after testing. In every additional Ubuntu terminal, run `cd ~/vacuum_ws && source install/hw2/setup.bash`.
 
-## Reproduce the homework demonstrations
+## Live simulation
 
-1. **V1 — System graph.** Start the launch file, run `rqt_graph`, and use the Nodes/Topics view. Inspect services with `ros2 service list -t` and actions with `ros2 action list -t`.
-2. **V2 — Telemetry.** Run `rqt`, open Plugins → Topics → Topic Monitor, and expand `/vacuum/status`. In another terminal, run `ros2 topic hz /vacuum/status`. Telemetry is published at 1 Hz, including while idle. Battery percentage, bin occupancy (used cells and capacity), charging and bumper state come from the simulator. The 2D floors have no cliffs.
-3. **V3 — Floor selection.** Select a floor before sending a goal. The response includes the loaded dimensions, map state, and initial pose. Floor_2 starts with known boundaries and an unknown interior on its first selection.
+```bash
+ros2 launch smart_vacuum_gazebo sim.launch.py speed:=0.3 turn:=1.2
+```
 
-   ```bash
-   ros2 service call /vacuum/set_floor_level autonomous_vacuum_interfaces/srv/SetFloorLevel "{floor_id: Floor_2}"
-   ```
-
-4. **V4 — Action feedback and cancellation.** For a repeatable cleaning run, select the fully known Floor_1. Let one goal complete. When docking finishes, repeat the goal and cancel while progress is between 0% and 100%.
-
-   ```bash
-   ros2 service call /vacuum/set_floor_level autonomous_vacuum_interfaces/srv/SetFloorLevel "{floor_id: Floor_1}"
-   ros2 action send_goal /vacuum/run_task autonomous_vacuum_interfaces/action/VacuumTask "{mode: CLEAN_EXISTING_MAP, power_mode: STANDARD}" --feedback
-   ```
-
-   From a separate terminal during the second run:
-
-   ```bash
-   ros2 service call /vacuum/run_task/_action/cancel_goal action_msgs/srv/CancelGoal "{}"
-   ```
-
-   Inspect the original goal terminal for the final status and partial statistics. Only one cleaning task is accepted at a time. In the reference run, Floor_1 finished at 22 cleaned cells (5.50 m²). Cancellation returns the area reached at the time of the stop.
-
-## Mapping, cleaning, and docking
-
-| Mode | Behavior |
-|---|---|
-| MAP_ONLY | Explore the frontier and update the occupancy grid. Cleaned area stays at 0. |
-| CLEAN_EXISTING_MAP | Clean reachable known free cells on a complete or partial map. An unexplored floor is rejected. |
-| SLAM_AND_CLEAN | Explore and clean, then finish any reachable cells left to clean. |
-
-| Power mode | Cleaning footprint | Maximum speed |
+| Argument | Default | Purpose |
 |---|---|---|
-| ECO | 1×1 | 2 cells/s |
-| STANDARD | 2×2 | 2 cells/s |
-| TURBO | 2×2 | 3 cells/s |
+| use_camera | true | Include both camera frames, the sensor and the image and calibration bridges |
+| rviz | true | Start RViz with odom as its fixed frame |
+| speed | 0.2 | Initial translation speed in m/s |
+| turn | 0.8 | Initial yaw rate in rad/s |
+| gui | true | Show Gazebo's GUI. False selects server-only rendering |
+| teleop | true | Start the xterm keyboard window |
+| replay | false | Start only the robot description, fixed transforms and optional RViz |
 
-For a mapping run, select Floor_2 and send:
+The vacuum spawns at (10, −5, 0.5) m. Double-click **vacuum** in the Gazebo entity tree to center it. Put a box near (11.5, −5) in front of the blue camera and place two other objects within 8 m. Wait for the body and objects to settle. RViz follows the vacuum in an odom-fixed grid. Amber points are scan returns.
+
+Focus **Vacuum-teleop** and use a US keyboard layout. Press **k** to stop between movements. A key release alone does not issue a stop.
+
+| Key | Motion | Nonzero Twist component |
+|---|---|---|
+| i | Forward | linear.x = +speed |
+| , | Backward | linear.x = −speed |
+| Shift + j | Strafe left | linear.y = +speed |
+| Shift + l | Strafe right | linear.y = −speed |
+| j | Turn left | angular.z = +turn |
+| l | Turn right | angular.z = −turn |
+
+## Topics and verification
+
+`python3 tools/check_live.py` listens for the clock, scan, camera, odometry, matching TF timestamps, status, floor service and cleaning action. Add `--no-camera` for a lidar-only run. The launcher script starts this check automatically. It sends no motion commands.
 
 ```bash
-ros2 action send_goal /vacuum/run_task autonomous_vacuum_interfaces/action/VacuumTask "{mode: SLAM_AND_CLEAN, power_mode: TURBO}" --feedback
+ros2 run tf2_tools view_frames --ros-args -p use_sim_time:=true
+ros2 run tf2_ros tf2_echo odom laser_link --ros-args -p use_sim_time:=true
+ros2 param get /teleop_twist_keyboard speed
+ros2 param get /teleop_twist_keyboard turn
+ros2 topic echo /cmd_vel
+rqt_plot /cmd_vel/linear/x /odom/twist/twist/linear/x /cmd_vel/linear/y /odom/twist/twist/linear/y /cmd_vel/angular/z /odom/twist/twist/angular/z
+rqt_graph
 ```
 
-The simulator supplies ideal odometry and 72 range beams. The grid mapper pairs scans with odometry by timestamp, projects four directions near cell centers, and uses known walls to correct translation. Heading comes from odometry. A full Floor_2 mapping and cleaning run covers 35 free cells (8.75 m²). Completion and cancellation save the map before the result is returned. By default the next launch reads saved floor maps from `~/.ros/vacuum_maps/` when that floor is selected. To demonstrate a fresh floor while preserving existing saves, launch the system with a fresh ROS_HOME:
+In rqt_graph choose **Nodes/Topics (all)**. The grid driver and SLAM transforms go to /vacuum/grid/tf. The live /tf has one writer for odom → base_footprint. In sim.launch.py, the existing map loader exposes the HW II service type. The HW I standalone launch keeps its original type.
 
 ```bash
-ROS_HOME="$(mktemp -d)" ros2 launch autonomous_vacuum_nodes vacuum.launch.xml rviz:=true
+ros2 topic hz /vacuum/status
+ros2 service call /vacuum/set_floor_level smart_vacuum_interfaces/srv/SetFloorLevel "{floor_id: Floor_1}"
+ros2 action send_goal /vacuum/run_task autonomous_vacuum_interfaces/action/VacuumTask "{mode: CLEAN_EXISTING_MAP, power_mode: STANDARD}" --feedback
 ```
 
-When work finishes or the user cancels during cleaning or mapping, the manager sends a separate ReturnToDock goal with the brush off. Canceling the cleaning goal during a return lets that return finish. Canceling it while charging leaves the robot at the dock. Canceling the docking action itself stops the return.
+To run the original grid system alone, stop the simulation and use `ros2 launch autonomous_vacuum_nodes vacuum.launch.xml rviz:=true`. Its arguments are rviz (default false), initial_battery_percent (100.0) and dustbin_capacity_cells (35).
 
-## Battery and dustbin
+## Recording and replay
 
-The simulation starts at 100% battery with 35 dustbin slots. Each cell uses one slot the first time the robot vacuums it during a task, including cells reached by the wider brush. Revisiting a cell, mapping with the brush off, and driving back to the dock add no dust. The last slot can fill partway through a 2×2 footprint. When the bin fills before coverage is complete, the task pauses and reports `RETURNING_DUSTBIN_FULL` in action feedback.
-
-Energy is measured in battery percentage points. Driving costs 0.80 points per metre and steering costs 0.12 points per radian. Active cleaning adds 0.22 points/s in ECO, 0.38 in STANDARD, and 0.60 in TURBO. Mapping alone adds 0.04 points/s. Returning to the dock uses only the motion cost. The planner counts the free grid steps on the shortest known route home. The manager reserves energy for that route, turning and alignment, and checks whether another work step would leave enough margin. Low reserve triggers a service visit with feedback phase `RETURNING_LOW_BATTERY`. The original action stays active during the return and charging. At the dock, the bin empties and the battery charges at 20 percentage points/s up to 100%. Once hardware confirms a full battery and empty bin, the same task resumes with its original power mode, learned map and cleaned-cell mask. With `--feedback`, the phase changes to `CHARGING` at the dock and back to `WORKING` when the task resumes. Multiple visits are supported. Final area counts unique cells across the whole task. Elapsed time includes dock visits. Canceling the original action during a visit ends the task. A return already underway continues to the dock.
-
-For a short demo, launch with **one** of the following commands, select Floor_1, and run the cleaning action shown above. Monitor `/vacuum/status` for physical measurements and `/vacuum/cleaning/coverage` for the estimated return reserve.
+Record during the live run for about 30 s. Stop the recorder with Ctrl+C, then shut down the entire live launch. Start the replay view before playing the bag in another sourced terminal. Use the same use_camera setting as the recording.
 
 ```bash
-ros2 launch autonomous_vacuum_nodes vacuum.launch.xml dustbin_capacity_cells:=7
-ros2 launch autonomous_vacuum_nodes vacuum.launch.xml initial_battery_percent:=14.0
+ros2 bag record -o hw2_run /scan /odom /tf /cmd_vel
+# After stopping the live run
+ros2 launch smart_vacuum_gazebo sim.launch.py replay:=true
+# In another terminal
+ros2 bag play hw2_run --clock
 ```
 
-## Source layout
+The player supplies /clock and the recorded dynamic /tf. The description publisher recreates /tf_static, which was omitted from the recording. The image display is hidden because this bag contains no video.
 
-`autonomous_vacuum_interfaces` contains the custom messages, services, and actions. `autonomous_vacuum_nodes` contains six executables:
+## Screenshots and screencast
 
-| Node | Responsibility |
-|---|---|
-| hardware_driver | Simulates motion and collision, publishes odometry, laser scans, and vacuum telemetry. |
-| map_loader | Loads floor configuration and persists complete or partial maps. |
-| slam_node | Publishes the estimated pose and learned occupancy grid. |
-| coverage_planner | Finds reachable frontiers and cleaning targets using BFS, tracks cleaned cells, and plans dock routes. |
-| motion_controller | Follows waypoints and aligns the robot with the final dock pose. |
-| task_manager | Handles goal validation, periodic feedback, cancellation, result statistics, and automatic docking. |
+<!-- evidence:start -->
+Live captures and the 1–3 minute screencast have not been attached yet.
+<!-- evidence:end -->
+
+To assemble the report on Fedora, put PNG captures in `docs/evidence/` with names such as `V1-01.png`, `V1-02.png` and `V2-01.png`. Add a matching .txt file for each caption. Put the video URL in `docs/evidence/video.txt` or save the clip as `docs/evidence/demo.mp4`. Run `python3 tools/report.py` with Pycairo installed. It writes ROS301E_HW2.pdf and updates the media section of this README. Inspect the assembled pages before submission.

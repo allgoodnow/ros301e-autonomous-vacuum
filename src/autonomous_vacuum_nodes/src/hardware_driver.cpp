@@ -74,7 +74,7 @@ public:
         }
       });
     motion_timer_ = create_wall_timer(50ms, [this]() { update_motion(); });
-    status_timer_ = create_wall_timer(1s, [this]() { publish_status(); });
+    status_timer_ = create_timer(1s, [this]() { publish_status(); });
   }
 
 private:

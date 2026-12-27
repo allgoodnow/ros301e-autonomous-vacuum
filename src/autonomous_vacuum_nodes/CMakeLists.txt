@@ -10,6 +10,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(autonomous_vacuum_interfaces REQUIRED)
+find_package(smart_vacuum_interfaces REQUIRED)
 
 find_package(ament_index_cpp REQUIRED)
 find_package(yaml_cpp_vendor REQUIRED)
@@ -30,7 +31,7 @@ target_link_libraries(hardware_driver yaml-cpp::yaml-cpp)
 
 add_executable(map_loader src/map_loader.cpp)
 target_compile_features(map_loader PRIVATE cxx_std_17)
-ament_target_dependencies(map_loader rclcpp autonomous_vacuum_interfaces ament_index_cpp geometry_msgs nav_msgs)
+ament_target_dependencies(map_loader rclcpp smart_vacuum_interfaces autonomous_vacuum_interfaces ament_index_cpp geometry_msgs nav_msgs)
 target_link_libraries(map_loader yaml-cpp::yaml-cpp)
 
 foreach(node coverage_planner motion_controller)

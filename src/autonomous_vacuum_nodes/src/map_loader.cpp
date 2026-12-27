@@ -13,6 +13,7 @@
 #include "ament_index_cpp/get_package_share_directory.hpp"
 #include "autonomous_vacuum_interfaces/msg/floor_config.hpp"
 #include "autonomous_vacuum_interfaces/srv/set_floor_level.hpp"
+#include "smart_vacuum_interfaces/srv/set_floor_level.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "yaml-cpp/yaml.h"
 
@@ -123,6 +124,16 @@ public:
     floor_config_qos.transient_local();
     floor_config_publisher_ = create_publisher<FloorConfig>("/vacuum/floor/config", floor_config_qos);
 
+    // Keep the original standalone launch API. HW II specifies a different package name.
+    if (declare_parameter<bool>("use_hw2_floor_service", false)) {
+      using FloorService = smart_vacuum_interfaces::srv::SetFloorLevel;
+      set_floor_service_ = create_service<FloorService>(
+        "/vacuum/set_floor_level",
+        [this](FloorService::Request::SharedPtr request, FloorService::Response::SharedPtr response) {
+          select_floor(request->floor_id, *response);
+        });
+      return;
+    }
     set_floor_service_ = create_service<SetFloorLevel>(
       "/vacuum/set_floor_level",
       [this](const SetFloorLevel::Request::SharedPtr request,
@@ -132,7 +143,8 @@ public:
   }
 
 private:
-  void select_floor(const std::string & id, SetFloorLevel::Response & response)
+  template<typename Response>
+  void select_floor(const std::string & id, Response & response)
   {
     if (id != "Floor_1" && id != "Floor_2") {
       response.message = "Unknown floor '" + id + "'. Choose Floor_1 or Floor_2.";
@@ -237,7 +249,7 @@ private:
   rclcpp::Service<SaveMap>::SharedPtr save_service_;
   std::string floor_dir_;
   rclcpp::Publisher<FloorConfig>::SharedPtr floor_config_publisher_;
-  rclcpp::Service<SetFloorLevel>::SharedPtr set_floor_service_;
+  rclcpp::ServiceBase::SharedPtr set_floor_service_;
 };
 
 int main(int argc, char * argv[])
