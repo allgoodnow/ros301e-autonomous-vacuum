@@ -90,7 +90,79 @@ The player supplies /clock and the recorded dynamic /tf. The description publish
 ## Screenshots and screencast
 
 <!-- evidence:start -->
-Live captures and the 1–3 minute screencast have not been attached yet.
+Screencast pending. The V1 screenshots show the laser returns. The objects are outside the camera view.
+
+![V1-01](docs/evidence/V1-01.png)
+
+The box gives a straight corner in the scan. The cylinder and sphere give two curved sections.
+
+![V1-02](docs/evidence/V1-02.png)
+
+The scan changed after I moved the objects. The camera still shows only the floor and sky.
+
+![V2-01](docs/evidence/V2-01.png)
+
+TF tree from view_frames. Odometry updates at 50 Hz.
+
+![V2-02](docs/evidence/V2-02.png)
+
+Initial pose of laser_link in odom.
+
+![V2-03](docs/evidence/V2-03.png)
+
+Second pose after driving and turning.
+
+![V3-01](docs/evidence/V3-01.png)
+
+Keyboard parameters at launch.
+
+![V3-02](docs/evidence/V3-02.png)
+
+Twist messages for all six motions.
+
+![V3-03](docs/evidence/V3-03.png)
+
+Forward (i).
+
+![V3-04](docs/evidence/V3-04.png)
+
+Backward (comma).
+
+![V3-05](docs/evidence/V3-05.png)
+
+Left (Shift + j).
+
+![V3-06](docs/evidence/V3-06.png)
+
+Right (Shift + l).
+
+![V3-07](docs/evidence/V3-07.png)
+
+Turn left (j).
+
+![V3-08](docs/evidence/V3-08.png)
+
+Turn right (l).
+
+![V3-09](docs/evidence/V3-09.png)
+
+The rqt_plot window captured about one second at the end of the test.
+
+![V3-10](docs/evidence/V3-10.png)
+
+Velocity comparison from the separate V5 recording. The measured speeds follow the commands.
+
+![V4-01](docs/evidence/V4-01.png)
+
+System graph from rqt_graph with Nodes/Topics (all) selected.
+
+![V5-01](docs/evidence/V5-01.png)
+
+First playback view. The box appears below the robot in the scan.
+
+![V5-02](docs/evidence/V5-02.png)
+
+Second playback view. The box is now to the left of the robot.
 <!-- evidence:end -->
 
 To assemble the report on Fedora, put PNG captures in `docs/evidence/` with names such as `V1-01.png`, `V1-02.png` and `V2-01.png`. Add a matching .txt file for each caption. Put the video URL in `docs/evidence/video.txt` or save the clip as `docs/evidence/demo.mp4`. Run `python3 tools/report.py` with Pycairo installed. It writes ROS301E_HW2.pdf and updates the media section of this README. Inspect the assembled pages before submission.
