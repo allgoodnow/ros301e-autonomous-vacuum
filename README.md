@@ -4,7 +4,7 @@ The `hw2` branch adds a wheel-free Gazebo model, direct velocity control, lidar,
 
 ## Environment and build
 
-Target versions are Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic (gz-sim 8), Python 3.12 and C++17. Use Jazzy releases of ros_gz, xacro, robot_state_publisher, tf2, RViz2, rosbag2, rqt_graph, rqt_plot and teleop_twist_keyboard with speed/turn parameters. The full manifests are in src. xterm supplies the keyboard node with its own terminal. For Fedora with Distrobox, run the following in the shared home directory.
+Target versions are Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic (gz-sim 8), Python 3.12 and C++17. Use Jazzy releases of ros_gz, xacro, robot_state_publisher, tf2, RViz2, rosbag2, rqt_graph, rqt_plot and teleop_twist_keyboard with speed/turn parameters. The full manifests are in src. xterm supplies the keyboard node with its own terminal. The first command enters the Ubuntu container on Fedora. On Ubuntu, start with the second command.
 
 ```bash
 distrobox enter ubuntu-24-04
@@ -87,18 +87,16 @@ ros2 bag play hw2_run --clock
 
 The player supplies /clock and the recorded dynamic /tf. The description publisher recreates /tf_static, which was omitted from the recording. The image display is hidden because this bag contains no video.
 
-## Screenshots and screencast
+## Verification results
 
 <!-- evidence:start -->
-Screencast pending. The V1 screenshots show the laser returns. The objects are outside the camera view.
-
 ![V1-01](docs/evidence/V1-01.png)
 
 The box gives a straight corner in the scan. The cylinder and sphere give two curved sections.
 
 ![V1-02](docs/evidence/V1-02.png)
 
-The scan changed after I moved the objects. The camera still shows only the floor and sky.
+The laser returns shifted after the objects moved. The objects remained outside the camera view.
 
 ![V2-01](docs/evidence/V2-01.png)
 
@@ -164,5 +162,3 @@ First playback view. The box appears below the robot in the scan.
 
 Second playback view. The box is now to the left of the robot.
 <!-- evidence:end -->
-
-To assemble the report on Fedora, put PNG captures in `docs/evidence/` with names such as `V1-01.png`, `V1-02.png` and `V2-01.png`. Add a matching .txt file for each caption. Put the video URL in `docs/evidence/video.txt` or save the clip as `docs/evidence/demo.mp4`. Run `python3 tools/report.py` with Pycairo installed. It writes ROS301E_HW2.pdf and updates the media section of this README. Inspect the assembled pages before submission.

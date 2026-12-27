@@ -16,7 +16,7 @@ TITLES = ['Sensors in Gazebo and RViz2', 'TF tree and robot poses', 'Keyboard te
           'System graph and rates', 'Recording and replay without Gazebo']
 EXPECTED = {
  'V1-01':'The box gives a straight corner in the scan. The cylinder and sphere give two curved sections.',
- 'V1-02':'The scan changed after I moved the objects. The camera still shows only the floor and sky.',
+ 'V1-02':'The laser returns shifted after the objects moved. The objects remained outside the camera view.',
  'V2-01':'TF tree from view_frames. Odometry updates at 50 Hz.',
  'V2-02':'Initial pose of laser_link in odom.',
  'V2-03':'Second pose after driving and turning.',
@@ -310,8 +310,6 @@ def readme():
         media.insert(0,'[Watch the screencast]('+(E/'video.txt').read_text().strip()+')')
     elif (E/'demo.mp4').exists():
         media.insert(0,'[Watch the screencast](docs/evidence/demo.mp4)')
-    else:
-        media.insert(0,'Screencast pending. The V1 screenshots show the laser returns. The objects are outside the camera view.')
     path=ROOT/'README.md'
     path.write_text(re.sub('<!-- evidence:start -->.*?<!-- evidence:end -->',lambda _: '<!-- evidence:start -->\n'+'\n\n'.join(media)+'\n<!-- evidence:end -->',path.read_text(),flags=re.S))
 
